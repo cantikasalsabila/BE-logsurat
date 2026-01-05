@@ -5,11 +5,16 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\SuratMasukController;
 use App\Http\Controllers\DepartementController;
 use App\Http\Controllers\JenisSuratController;
+use App\Http\Controllers\Api\AdminConfigController;
 
 Route::get('/test', function () {
     return response()->json(['message' => 'API Works!']);
 });
 
+
+Route::post('/admin_config/verify', [AdminConfigController::class, 'verify']);
+
+Route::post('/admin_config/update-password', [AdminConfigController::class, 'updatePassword']);
 
 Route::get('surat-masuk', [SuratMasukController::class, 'index']);
 Route::get('surat-masuk/nomor-terbaru', [SuratMasukController::class, 'nomorTerbaru']);

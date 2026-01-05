@@ -27,6 +27,7 @@ class AdminConfigController extends Controller
             }
 
             $isValid = Hash::check($request->password, $adminConfig->password);
+            
 
             return response()->json([
                 'valid' => $isValid,

@@ -12,9 +12,7 @@ Route::get('/test', function () {
 });
 
 
-Route::post('/admin_config/verify', [AdminConfigController::class, 'verify']);
 
-Route::post('/admin_config/update-password', [AdminConfigController::class, 'updatePassword']);
 
 Route::get('surat-masuk', [SuratMasukController::class, 'index']);
 Route::get('surat-masuk/nomor-terbaru', [SuratMasukController::class, 'nomorTerbaru']);
@@ -39,3 +37,7 @@ Route::post('jenissurat', [JenisSuratController::class, 'store']);
 Route::put('jenissurat/{id}', [JenisSuratController::class, 'update']);
 Route::post('jenissurat/{id}', [JenisSuratController::class, 'update']);
 Route::delete('jenissurat/{id}', [JenisSuratController::class, 'destroy']);
+
+Route::post('/admin_config/verify', [AdminConfigController::class, 'verify']);
+
+Route::post('/admin_config/update-password', [AdminConfigController::class, 'updatePassword']);

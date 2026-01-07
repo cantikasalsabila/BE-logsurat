@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Hash;
 
 class AdminConfigController extends Controller
 {
- 
+
     public function verify(Request $request)
     {
         try {
@@ -18,7 +18,7 @@ class AdminConfigController extends Controller
             ]);
 
             $adminConfig = AdminConfig::first();
-            
+
             if (!$adminConfig) {
                 return response()->json([
                     'valid' => false,
@@ -28,6 +28,11 @@ class AdminConfigController extends Controller
 
             $isValid = Hash::check($request->password, $adminConfig->password);
             
+
+            // $password = $request->password;
+            // $newPassword =  Hash::make($password);
+
+
 
             return response()->json([
                 'valid' => $isValid,
@@ -52,7 +57,7 @@ class AdminConfigController extends Controller
             ]);
 
             $adminConfig = AdminConfig::first();
-            
+
             if (!$adminConfig) {
                 return response()->json([
                     'success' => false,
@@ -66,7 +71,7 @@ class AdminConfigController extends Controller
                     'message' => 'Old password incorrect'
                 ], 401);
             }
-            
+
             $adminConfig->password = Hash::make($request->new_password);
             $adminConfig->save();
 

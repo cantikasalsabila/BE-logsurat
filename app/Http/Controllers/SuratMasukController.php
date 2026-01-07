@@ -7,11 +7,10 @@ use App\Models\SuratMasuk;
 
 class SuratMasukController extends Controller
 {
-
     private function normalizeJenisSurat($id_jenissurat)
     {
-        if (in_array($id_jenissurat, [8, 9])) {
-            return [8, 9];
+        if (in_array($id_jenissurat, [11, 12])) {
+            return [11, 12];
         }
         return [$id_jenissurat];
     }
@@ -35,7 +34,7 @@ class SuratMasukController extends Controller
                 $parts = explode('/', $surat->nomor_surat);
                 
                 if (!empty($parts)) {
-                    if (in_array($id_jenissurat, [8, 9]) && strpos($parts[0], 'GAM-') === 0) {
+                    if (in_array($id_jenissurat, [11, 12]) && strpos($parts[0], 'GAM-') === 0) {
                         $number = intval(end($parts));
                         if ($number > $maxNumber) {
                             $maxNumber = $number;
@@ -83,18 +82,36 @@ class SuratMasukController extends Controller
         return $query->orderBy('created_at', 'desc')->get();
     }
 
+ 
     public function store(Request $request)
     {
-        $request->validate([
+       
+        $baseRules = [
             'tanggal_surat' => 'required|date',
-            'tujuan' => 'required',
-            'pengirim' => 'required',
-            'penerima' => 'required',
             'perihal' => 'required',
             'id_departement' => 'required|exists:departement,id_departement',
             'id_jenissurat' => 'required|exists:jenissurat,id_jenissurat',
             'file' => 'nullable|file|mimes:pdf,doc,docx,jpg,jpeg,png|max:10240' 
-        ]);
+        ];
+
+       
+        $isPOWO = in_array($request->id_jenissurat, [11, 12]);
+
+        if ($isPOWO) {
+            
+            $request->validate(array_merge($baseRules, [
+                'pengirim' => 'required',  //PIC
+                'penerima' => 'required', //Vendor
+                'tujuan'=> 'required', //dept
+            ]));
+        } else {
+          
+            $request->validate(array_merge($baseRules, [
+                'tujuan' => 'required',
+                'pengirim' => 'required',
+                'penerima' => 'required',
+            ]));
+        }
 
         $departemen = \App\Models\Departement::find($request->id_departement);
         $jenisSurat = \App\Models\JenisSurat::find($request->id_jenissurat);
@@ -106,11 +123,9 @@ class SuratMasukController extends Controller
         $kodeDept = strtoupper($departemen->kode ?? 'DEPT');
         $kodeJenis = strtoupper($jenisSurat->kode);
 
-      
         $tahunSurat = date('Y', strtotime($request->tanggal_surat));
         $bulanSurat = date('m', strtotime($request->tanggal_surat));
         
-      
         $lastNumber = $this->getLastNumber($request->id_departement, $request->id_jenissurat, $tahunSurat);
         $nextNumber = $lastNumber + 1;
         $nomor = str_pad($nextNumber, 3, '0', STR_PAD_LEFT);
@@ -123,7 +138,6 @@ class SuratMasukController extends Controller
         ];
         $bulanRomawi = $bulan[intval($bulanSurat)];
 
-      
         if ($request->id_jenissurat == 1) {
             $nomorSurat = "$nomor.$kodeJenis/$pt-$kodeDept/$bulanRomawi/$tahunSurat";
         } elseif (in_array($request->id_jenissurat, [8, 9])) {
@@ -154,25 +168,35 @@ class SuratMasukController extends Controller
         }
 
         try {
-            $surat = SuratMasuk::create([
+            $suratData = [
                 'nomor_surat' => $nomorSurat,
                 'tanggal_surat' => $request->tanggal_surat,
-                'tujuan' => $request->tujuan,
-                'pengirim' => $request->pengirim,
-                'penerima' => $request->penerima,
                 'perihal' => $request->perihal,
                 'id_departement' => $request->id_departement,
                 'id_jenissurat' => $request->id_jenissurat,
                 'keterangan' => $request->keterangan,
                 'file' => $fileName,
-            ]);
+            ];
+
+            if ($isPOWO) {
+               
+                $suratData['pengirim'] = $request->pengirim;  
+                $suratData['penerima'] = $request->penerima;  
+                $suratData['tujuan'] = $request->tujuan;
+            } else {
+              
+                $suratData['tujuan'] = $request->tujuan;
+                $suratData['pengirim'] = $request->pengirim;
+                $suratData['penerima'] = $request->penerima;
+            }
+
+            $surat = SuratMasuk::create($suratData);
 
             return response()->json([
                 'message' => 'Surat berhasil ditambahkan',
                 'data' => $surat
             ], 201);
         } catch (\Exception $e) {
-         
             if ($fileName && file_exists(public_path('uploads/' . $fileName))) {
                 unlink(public_path('uploads/' . $fileName));
             }
@@ -189,27 +213,48 @@ class SuratMasukController extends Controller
         return SuratMasuk::with(['departement', 'jenissurat'])->findOrFail($id);
     }
 
+    
     public function update(Request $request, $id)
     {
         $surat = SuratMasuk::findOrFail($id);
         
-        $request->validate([
+        $baseRules = [
             'tanggal_surat' => 'required|date',
-            'tujuan' => 'required',
-            'pengirim' => 'required',
-            'penerima' => 'required',
             'perihal' => 'required',
             'file' => 'nullable|file|mimes:pdf,doc,docx,jpg,jpeg,png|max:10240' 
-        ]);
+        ];
+
+        $isPOWO = in_array($surat->id_jenissurat, [11, 12]);
+
+        if ($isPOWO) {
+            $request->validate(array_merge($baseRules, [
+                'pengirim' => 'required',  // PIC
+                'penerima' => 'required', //vendor
+                'tujuan' => 'required',//dept
+            ]));
+        } else {
+            $request->validate(array_merge($baseRules, [
+                'tujuan' => 'required',
+                'pengirim' => 'required',
+                'penerima' => 'required',
+            ]));
+        }
 
         $updateData = [
             'tanggal_surat' => $request->tanggal_surat,
-            'tujuan' => $request->tujuan,
-            'pengirim' => $request->pengirim,
-            'penerima' => $request->penerima,
             'perihal' => $request->perihal,
             'keterangan' => $request->keterangan,
         ];
+
+        if ($isPOWO) {
+            $updateData['pengirim'] = $request->pengirim; 
+            $updateData['penerima'] = $request->penerima;  
+            $updateData['tujuan'] = $request->tujuan;
+        } else {
+            $updateData['tujuan'] = $request->tujuan;
+            $updateData['pengirim'] = $request->pengirim;
+            $updateData['penerima'] = $request->penerima;
+        }
 
         if ($request->hasFile('file')) {
             $file = $request->file('file');
@@ -283,10 +328,8 @@ class SuratMasukController extends Controller
         $kodeDept = strtoupper($departemen->kode ?? 'DEPT');
         $kodeJenis = strtoupper($jenisSurat->kode);
 
-      
         $tahunSurat = date('Y', strtotime($tanggalSurat));
         $bulanSurat = date('m', strtotime($tanggalSurat));
-        
         
         $lastNumber = $this->getLastNumber($idDept, $idJenis, $tahunSurat);
         $nextNumber = $lastNumber + 1;
@@ -300,10 +343,9 @@ class SuratMasukController extends Controller
         ];
         $bulanRomawi = $bulan[intval($bulanSurat)];
 
-        
         if ($idJenis == 1) {
             $nomorSurat = "$nomor.$kodeJenis/$pt-$kodeDept/$bulanRomawi/$tahunSurat";
-        } elseif (in_array($idJenis, [8, 9])) {
+        } elseif (in_array($idJenis, [11, 12])) {
             $nomorSurat = "$pt-$kodeJenis/$tahunSurat/$kodeDept/$bulanRomawi/$nomor";
         } else {
             $nomorSurat = "$nomor/$pt-$kodeDept/$kodeJenis/$bulanRomawi/$tahunSurat";

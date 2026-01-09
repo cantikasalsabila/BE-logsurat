@@ -10,8 +10,8 @@ class AdminConfig extends Model
     use HasFactory;
 
     protected $table = 'admin_config';
-    
-    protected $fillable = ['password'];
-    
+
+    protected $fillable = ['password','type'];
+
     protected $hidden = ['password'];
 }

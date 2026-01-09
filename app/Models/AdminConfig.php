@@ -11,7 +11,9 @@ class AdminConfig extends Model
 
     protected $table = 'admin_config';
     
-    protected $fillable = ['password'];
+    protected $fillable = ['password, edit_password'];
     
-    protected $hidden = ['password'];
+    protected $hidden = ['password, edit_password'];
+
+   
 }

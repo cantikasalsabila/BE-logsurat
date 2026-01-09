@@ -11,7 +11,7 @@ class AdminConfigSeeder extends Seeder
     public function run(): void
     {
         DB::table('admin_config')->insert([
-            'password' => Hash::make('admin123'), // Password default: admin123
+            'password' => Hash::make('admin123'),
             'created_at' => now(),
             'updated_at' => now(),
         ]);

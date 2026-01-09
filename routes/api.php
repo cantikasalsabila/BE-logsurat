@@ -24,20 +24,26 @@ Route::post('surat-masuk/{id}', [SuratMasukController::class, 'update']);
 
 Route::delete('surat-masuk/{id}', [SuratMasukController::class, 'destroy']);
 
-// Departemen Routes
+// Departemen 
 Route::get('departement', [DepartementController::class, 'index']);
 Route::post('departement', [DepartementController::class, 'store']);
 Route::put('departement/{id}', [DepartementController::class, 'update']);
 Route::post('departement/{id}', [DepartementController::class, 'update']);
 Route::delete('departement/{id}', [DepartementController::class, 'destroy']);
 
-// Jenis Surat Routes
+// Jenis Surat 
 Route::get('jenissurat', [JenisSuratController::class, 'index']);
 Route::post('jenissurat', [JenisSuratController::class, 'store']);
 Route::put('jenissurat/{id}', [JenisSuratController::class, 'update']);
 Route::post('jenissurat/{id}', [JenisSuratController::class, 'update']);
 Route::delete('jenissurat/{id}', [JenisSuratController::class, 'destroy']);
 
+//pw admin
 Route::post('/admin_config/verify', [AdminConfigController::class, 'verify']);
-
 Route::post('/admin_config/update-password', [AdminConfigController::class, 'updatePassword']);
+// pw user biasa
+Route::prefix('admin-config')->group(function () {
+Route::post('/verify', [AdminConfigController::class, 'verify']);
+Route::post('/verify-edit', [AdminConfigController::class, 'verifyEdit']);
+Route::post('/update-password', [AdminConfigController::class, 'updatePassword']);
+});

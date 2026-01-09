@@ -15,6 +15,7 @@ class AdminConfigController extends Controller
         try {
             $request->validate([
                 'password' => 'required|string'
+
             ]);
 
             $adminConfig = AdminConfig::first();
@@ -29,8 +30,45 @@ class AdminConfigController extends Controller
             $isValid = Hash::check($request->password, $adminConfig->password);
             
 
-            // $password = $request->password;
-            // $newPassword =  Hash::make($password);
+            $password = $request->password;
+            $newPassword =  Hash::make($password);
+
+
+
+            return response()->json([
+                'valid' => $isValid,
+                'message' => $isValid ? 'Password valid' : 'Password invalid'
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'valid' => false,
+                'message' => 'Server error: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+     public function verifyEdit (Request $request)
+    {
+        try {
+            $request->validate([
+                'password' => 'required|string'
+            ]);
+
+            $adminConfig = AdminConfig::first();
+
+            if (!$adminConfig) {
+                return response()->json([
+                    'valid' => false,
+                    'message' => 'Admin config not found'
+                ], 404);
+            }
+
+            $isValid = Hash::check($request->password, $adminConfig->edit_password);
+            
+
+            $password = $request->password;
+            $newPassword =  Hash::make($password);
 
 
 

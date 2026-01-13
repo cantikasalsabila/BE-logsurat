@@ -18,7 +18,7 @@ class AdminConfigController extends Controller
 
             ]);
 
-            $adminConfig = AdminConfig::first();
+            $adminConfig = AdminConfig::where('type', 'delete')->first();
 
             if (!$adminConfig) {
                 return response()->json([
@@ -28,11 +28,6 @@ class AdminConfigController extends Controller
             }
 
             $isValid = Hash::check($request->password, $adminConfig->password);
-            
-
-            $password = $request->password;
-            $newPassword =  Hash::make($password);
-
 
 
             return response()->json([
@@ -55,7 +50,7 @@ class AdminConfigController extends Controller
                 'password' => 'required|string'
             ]);
 
-            $adminConfig = AdminConfig::first();
+            $adminConfig = AdminConfig::where ('type', 'edit')->first();
 
             if (!$adminConfig) {
                 return response()->json([
@@ -64,11 +59,7 @@ class AdminConfigController extends Controller
                 ], 404);
             }
 
-            $isValid = Hash::check($request->password, $adminConfig->edit_password);
-            
-
-            $password = $request->password;
-            $newPassword =  Hash::make($password);
+            $isValid = Hash::check($request->password, $adminConfig->password);
 
 
 
@@ -91,10 +82,13 @@ class AdminConfigController extends Controller
         try {
             $request->validate([
                 'old_password' => 'required|string',
-                'new_password' => 'required|string|min:6'
+                'new_password' => 'required|string|min:6',
+                'type' => 'required|string',
+                'text' => 'required|string'
             ]);
 
-            $adminConfig = AdminConfig::first();
+          $adminConfig = AdminConfig::where ('type','delete')->first();
+
 
             if (!$adminConfig) {
                 return response()->json([
@@ -125,4 +119,54 @@ class AdminConfigController extends Controller
             ], 500);
         }
     }
+
+      public function updatePasswordEdit(Request $request)
+    {
+        try {
+            $request->validate([
+                'old_password' => 'required|string',
+                'new_password' => 'required|string|min:6',
+                'type' => 'required|string',
+                'text' => 'required|string'
+            ]);
+
+          $adminConfig = AdminConfig::where ('type', 'edit')->first();
+
+
+            if (!$adminConfig) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Admin config not found'
+                ], 404);
+            }
+
+            if (!Hash::check($request->old_password, $adminConfig->password)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Old password incorrect'
+                ], 401);
+            }
+
+            $adminConfig->password = Hash::make($request->new_password);
+            $adminConfig->save();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Password updated successfully'
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Server error: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+      public function index()
+    {
+        return AdminConfig::all();
+    }
+
+   
 }

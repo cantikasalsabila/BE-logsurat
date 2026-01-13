@@ -12,11 +12,14 @@ class UpdateAdminConfigSeeder extends Seeder
     public function run(): void
     {
         $data = AdminConfig::find(1);
+        $dataEdit = AdminConfig::find(2);
 
         if ($data) {
-            $data->type = 'admin_config';
-            $data->password = Hash::make('admin123');
+            $data->type = 'edit';
+            $data->password = Hash::make('edit321');
+            $data->text ='edit321';
             $data->save();
         }
+    
     }
 }

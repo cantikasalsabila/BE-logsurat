@@ -215,11 +215,7 @@ class SuratMasukController extends Controller
                 $suratData['penerima'] = $request->penerima;
                 $suratData['tujuan'] = $request->tujuan;
             } elseif ($isSertif) {
-<<<<<<< HEAD
             
-=======
-                $suratData['perihal'] = $request->perihal;
->>>>>>> 8c467f84cf4b3b8dd11b43aaa892eb0e5427eedf
                 $suratData['penerima'] = $request->penerima;
                 $suratData['pengirim'] = $request->pengirim;
                 $suratData['tujuan'] = $request->tujuan;

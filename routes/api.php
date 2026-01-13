@@ -38,12 +38,11 @@ Route::put('jenissurat/{id}', [JenisSuratController::class, 'update']);
 Route::post('jenissurat/{id}', [JenisSuratController::class, 'update']);
 Route::delete('jenissurat/{id}', [JenisSuratController::class, 'destroy']);
 
-//pw admin
-Route::post('/admin_config/verify', [AdminConfigController::class, 'verify']);
-Route::post('/admin_config/update-password', [AdminConfigController::class, 'updatePassword']);
-// pw user biasa
-Route::prefix('admin-config')->group(function () {
+// pw
+Route::prefix('admin_config')->group(function () {
 Route::post('/verify', [AdminConfigController::class, 'verify']);
 Route::post('/verify-edit', [AdminConfigController::class, 'verifyEdit']);
 Route::post('/update-password', [AdminConfigController::class, 'updatePassword']);
+Route::post('/update-password-edit', [AdminConfigController::class, 'updatePasswordEdit']);
+Route::get('/password', [AdminConfigController::class, 'index']);
 });

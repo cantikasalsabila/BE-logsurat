@@ -118,10 +118,13 @@ class AdminConfigController extends Controller
                 'message' => 'Server error: ' . $e->getMessage()
             ], 500);
         }
+         
     }
 
-      public function updatePasswordEdit(Request $request)
-    {
+     
+  
+public function updatePasswordEdit (Request $request) {
+     {
         try {
             $request->validate([
                 'old_password' => 'required|string',
@@ -162,7 +165,7 @@ class AdminConfigController extends Controller
             ], 500);
         }
     }
-
+}
       public function index()
     {
         return AdminConfig::all();

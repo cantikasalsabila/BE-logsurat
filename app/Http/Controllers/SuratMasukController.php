@@ -259,97 +259,147 @@ class SuratMasukController extends Controller
 
 
     public function update(Request $request, $id)
-    {
-        $surat = SuratMasuk::findOrFail($id);
+{
+    $surat = SuratMasuk::findOrFail($id);
+    
+    
+    \Log::info('=== UPDATE REQUEST DEBUG ===', [
+        'id' => $id,
+        'deleteFile' => $request->input('deleteFile'),
+        'hasNewFile' => $request->hasFile('file'),
+        'currentFile' => $surat->file,
+        'all_inputs' => $request->all()
+    ]);
+    
+    $baseRules = [
+        'tanggal_surat' => 'required|date',
+        'perihal' => 'required',
+        'file' => 'nullable|file|mimes:pdf,doc,docx,jpg,jpeg,png|max:10240' 
+    ];
 
-        $baseRules = [
-            'tanggal_surat' => 'required|date',
-            'file' => 'nullable|file|mimes:pdf,doc,docx,jpg,jpeg,png|max:10240'
-        ];
+    $isPOWO = in_array($surat->id_jenissurat, [11, 12]);
+    $isSertif = in_array($surat->id_jenissurat, [9]);
 
-        $isPOWO = in_array($surat->id_jenissurat, [11, 12]);
-        $isSertif = in_array($surat->id_jenissurat, [9]);
+    if ($isPOWO) {
+        $request->validate(array_merge($baseRules, [
+            'pengirim' => 'required',  
+            'penerima' => 'required', 
+        ]));
+    } elseif ($isSertif) {
+        $request->validate(array_merge($baseRules, [
+            'pengirim' => 'required',  
+            'tujuan' => 'required',    
+            'penerima' => 'required',  
+        ]));
+    } else {
+        $request->validate(array_merge($baseRules, [
+            'tujuan' => 'required',
+            'pengirim' => 'required',
+            'penerima' => 'required',
+        ]));
+    }
 
-        if ($isPOWO) {
-            $request->validate(array_merge($baseRules, [
-                'perihal' => 'required',
-                'pengirim' => 'required',  // PIC
-                'penerima' => 'required', //vendor
-                'tujuan' => 'required',//dept
-            ]));
-        } elseif ($isSertif) {
-            $request->validate(array_merge($baseRules, [
-                'perihal' => 'nullable',
-                'penerima' => 'required',
-                'pengirim' => 'required',  // training
-                'tujuan' => 'required', //diklat
-            ]));
-        } else {
-            $request->validate(array_merge($baseRules, [
-                'perihal' => 'required',
-                'tujuan' => 'required',
-                'pengirim' => 'required',
-                'penerima' => 'required',
-            ]));
-        }
+    $updateData = [
+        'tanggal_surat' => $request->tanggal_surat,
+        'perihal' => $request->perihal,
+        'keterangan' => $request->keterangan,
+    ];
 
-        $updateData = [
-            'tanggal_surat' => $request->tanggal_surat,
-            'keterangan' => $request->keterangan,
-        ];
+    if ($isPOWO) {
+        $updateData['pengirim'] = $request->pengirim;  
+        $updateData['penerima'] = $request->penerima;  
+        $updateData['tujuan'] = $request->tujuan ?? null;
+    } elseif ($isSertif) {
+        $updateData['pengirim'] = $request->pengirim;  
+        $updateData['tujuan'] = $request->tujuan;     
+        $updateData['penerima'] = $request->penerima;  
+    } else {
+        $updateData['tujuan'] = $request->tujuan;
+        $updateData['pengirim'] = $request->pengirim;
+        $updateData['penerima'] = $request->penerima;
+    }
 
-        if ($isPOWO) {
-            $updateData['perihal'] = $request->perihal;
-            $updateData['pengirim'] = $request->pengirim;
-            $updateData['penerima'] = $request->penerima;
-            $updateData['tujuan'] = $request->tujuan;
-        } elseif ($isSertif) {
-            $updateData['penerima'] = $request->penerima;
-            $updateData['pengirim'] = $request->pengirim;
-            $updateData['tujuan'] = $request->tujuan;
-        } else {
-            $updateData['perihal'] = $request->perihal;
-            $updateData['tujuan'] = $request->tujuan;
-            $updateData['pengirim'] = $request->pengirim;
-            $updateData['penerima'] = $request->penerima;
-        }
-
-        if ($request->hasFile('file')) {
-            $file = $request->file('file');
-
-            $uploadPath = public_path('uploads');
-            if (!file_exists($uploadPath)) {
-                mkdir($uploadPath, 0777, true);
-            }
-
-            if ($surat->file && file_exists(public_path('uploads/' . $surat->file))) {
+    if ($request->input('deleteFile') === 'true' && !$request->hasFile('file')) {
+        \Log::info('User wants to delete file without replacement');
+        
+        if ($surat->file) {
+            $filePath = public_path('uploads/' . $surat->file);
+            
+            if (file_exists($filePath)) {
                 try {
-                    unlink(public_path('uploads/' . $surat->file));
+                    unlink($filePath);
+                    \Log::info('✅ File deleted successfully', ['file' => $surat->file]);
                 } catch (\Exception $e) {
-                    \Log::warning('Gagal menghapus file lama: ' . $e->getMessage());
+                    \Log::error('❌ Failed to delete file', ['error' => $e->getMessage()]);
+                }
+            } else {
+                \Log::warning('⚠️ File not found', ['path' => $filePath]);
+            }
+            
+            $updateData['file'] = null;
+            \Log::info('File field set to null in update data');
+        }
+    }
+    
+   
+    if ($request->hasFile('file')) {
+        \Log::info('New file upload detected');
+        
+        $file = $request->file('file');
+        $uploadPath = public_path('uploads');
+        
+      
+        if (!file_exists($uploadPath)) {
+            mkdir($uploadPath, 0777, true);
+        }
+
+        if ($surat->file) {
+            $oldFilePath = public_path('uploads/' . $surat->file);
+            
+            if (file_exists($oldFilePath)) {
+                try {
+                    unlink($oldFilePath);
+                    \Log::info('✅ Old file deleted before new upload', ['file' => $surat->file]);
+                } catch (\Exception $e) {
+                    \Log::warning('⚠️ Failed to delete old file', ['error' => $e->getMessage()]);
                 }
             }
-
-            $fileName = time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
-
-            try {
-                $file->move($uploadPath, $fileName);
-                $updateData['file'] = $fileName;
-            } catch (\Exception $e) {
-                return response()->json([
-                    'error' => 'Gagal upload file',
-                    'message' => $e->getMessage()
-                ], 500);
-            }
         }
 
-        $surat->update($updateData);
-
-        return response()->json([
-            'message' => 'Surat berhasil diupdate',
-            'data' => $surat->fresh()
-        ]);
+        $fileName = time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
+        
+        try {
+            $file->move($uploadPath, $fileName);
+            $updateData['file'] = $fileName;
+            \Log::info('✅ New file uploaded successfully', ['file' => $fileName]);
+        } catch (\Exception $e) {
+            \Log::error('❌ Failed to upload new file', ['error' => $e->getMessage()]);
+            
+            return response()->json([
+                'error' => 'Gagal upload file',
+                'message' => $e->getMessage()
+            ], 500);
+        }
     }
+    
+    
+    \Log::info('Updating surat with data', ['updateData' => $updateData]);
+    $surat->update($updateData);
+    
+   
+    $surat = $surat->fresh();
+    
+    \Log::info('✅ Surat updated successfully', [
+        'id' => $surat->id,
+        'file' => $surat->file
+    ]);
+    
+    return response()->json([
+        'success' => true,
+        'message' => 'Surat berhasil diupdate',
+        'data' => $surat
+    ]);
+}
 
     public function destroy($id)
     {

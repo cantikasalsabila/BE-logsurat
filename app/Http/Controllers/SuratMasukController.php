@@ -308,7 +308,7 @@ class SuratMasukController extends Controller
     if ($isPOWO) {
         $updateData['pengirim'] = $request->pengirim;  
         $updateData['penerima'] = $request->penerima;  
-        $updateData['tujuan'] = $request->tujuan ?? null;
+        $updateData['tujuan'] = $request->tujuan ?? null;   
     } elseif ($isSertif) {
         $updateData['pengirim'] = $request->pengirim;  
         $updateData['tujuan'] = $request->tujuan;     

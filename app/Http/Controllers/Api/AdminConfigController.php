@@ -105,6 +105,7 @@ class AdminConfigController extends Controller
             }
 
             $adminConfig->password = Hash::make($request->new_password);
+            $adminConfig->text = $request->text;
             $adminConfig->save();
 
             return response()->json([
@@ -151,6 +152,7 @@ public function updatePasswordEdit (Request $request) {
             }
 
             $adminConfig->password = Hash::make($request->new_password);
+            $adminConfig->text = $request->text;
             $adminConfig->save();
 
             return response()->json([

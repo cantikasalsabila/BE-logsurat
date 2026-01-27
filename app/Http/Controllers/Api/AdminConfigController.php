@@ -52,7 +52,7 @@ class AdminConfigController extends Controller
 
             ]);
 
-            $adminConfig = AdminConfig::where('type', 'admin')->first();
+            $adminConfig = AdminConfig::where('type', 'delete')->first();
 
             if (!$adminConfig) {
                 return response()->json([

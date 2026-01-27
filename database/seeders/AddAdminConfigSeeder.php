@@ -12,9 +12,9 @@ class AddAdminConfigSeeder extends Seeder
     {
         
         DB::table('admin_config')->insert([
-            'password' => Hash::make('admin123'),
+            'password' => Hash::make('delete123'),
             'type' => 'delete',
-            'text' => 'admin123',
+            'text' => 'delete123',
             'created_at' => now(),
             'updated_at' => now(),
         ]);
@@ -24,6 +24,14 @@ class AddAdminConfigSeeder extends Seeder
             'password' => Hash::make('edit123'),
             'type' => 'edit',
             'text' => 'edit123',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('admin_config') ->insert([
+            'password' =>Hash::make('admin123'),
+            'type' => 'admin',
+            'text' => 'admin123',
             'created_at' => now(),
             'updated_at' => now(),
         ]);

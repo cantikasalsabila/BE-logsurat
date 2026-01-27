@@ -40,9 +40,12 @@ Route::delete('jenissurat/{id}', [JenisSuratController::class, 'destroy']);
 
 // pw
 Route::prefix('admin_config')->group(function () {
-Route::post('/verify', [AdminConfigController::class, 'verify']);
+Route::post('verify-admin', [AdminConfigController::class, 'verifyAdmin']);
+Route::post('/verify-delete', [AdminConfigController::class, 'verifyDelete']);
 Route::post('/verify-edit', [AdminConfigController::class, 'verifyEdit']);
-Route::post('/update-password', [AdminConfigController::class, 'updatePassword']);
-Route::post('/update-password-edit', [AdminConfigController::class, 'updatePasswordEdit']);
+Route::post('/admin', [AdminConfigController::class, 'updatePasswordAdmin']);
+Route::post('/delete', [AdminConfigController::class, 'updatePasswordDelete']);
+Route::post('/edit', [AdminConfigController::class, 'updatePasswordEdit']);
 Route::get('/password', [AdminConfigController::class, 'index']);
+
 });

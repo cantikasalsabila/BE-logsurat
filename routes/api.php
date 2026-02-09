@@ -32,6 +32,7 @@ Route::post('departement/{id}', [DepartementController::class, 'update']);
 Route::delete('departement/{id}', [DepartementController::class, 'destroy']);
 
 // Jenis Surat 
+Route::get('jenissurat/{id}', [JenisSuratController::class, 'show']);
 Route::get('jenissurat', [JenisSuratController::class, 'index']);
 Route::post('jenissurat', [JenisSuratController::class, 'store']);
 Route::put('jenissurat/{id}', [JenisSuratController::class, 'update']);
@@ -40,7 +41,7 @@ Route::delete('jenissurat/{id}', [JenisSuratController::class, 'destroy']);
 
 // pw
 Route::prefix('admin_config')->group(function () {
-Route::post('verify-admin', [AdminConfigController::class, 'verifyAdmin']);
+Route::post('/verify-admin', [AdminConfigController::class, 'verifyAdmin']);
 Route::post('/verify-delete', [AdminConfigController::class, 'verifyDelete']);
 Route::post('/verify-edit', [AdminConfigController::class, 'verifyEdit']);
 Route::post('/admin', [AdminConfigController::class, 'updatePasswordAdmin']);

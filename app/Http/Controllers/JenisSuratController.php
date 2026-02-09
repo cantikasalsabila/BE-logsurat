@@ -34,4 +34,10 @@ class JenisSuratController extends Controller
         JenisSurat::destroy($id);
         return response()->json(['message' => 'Deleted']);
     }
+
+    public function show($id)
+    {
+       $jenisSurat = JenisSurat::findOrFail($id);
+       return response()->json($jenisSurat);
+    }
 }

@@ -86,44 +86,42 @@ class SuratMasukController extends Controller
 
     public function store(Request $request)
     {
-
-        $id_jenissurat = $request->input('id_jenissurat');  // KOREKSI: Pakai input() bukan array access; null jika tidak ada
+        $id_jenissurat = $request->input('id_jenissurat');
 
         if (!$id_jenissurat) {
             return response()->json([
                 'success' => false,
                 'message' => 'Id jenis surat wajib diisi.',
-            ], 200);
+            ], 400);
         }
-
 
         $baseRules = [
             'tanggal_surat' => 'required|date',
             'id_departement' => 'required|exists:departement,id_departement',
             'id_jenissurat' => 'required|exists:jenissurat,id_jenissurat',
-            'file' => 'nullable|file|mimes:pdf,doc,docx,jpg,jpeg,png|max:10240'
+            'file' => 'nullable|file|mimes:pdf,doc,docx,jpg,jpeg,png|max:10240',
+            'nomor_surat' => 'nullable|string|max:255',
         ];
 
         $isPOWO = in_array($request->id_jenissurat, [11, 12]);
         $isSertif = in_array($request->id_jenissurat, [9]);
+        $isBAST = in_array($request->id_jenissurat, [10]);
 
         if ($isPOWO) {
             $baseRules = array_merge($baseRules, [
                 'perihal' => 'required',
-                'pengirim' => 'required',  //PIC
-                'penerima' => 'required', //Vendor
-                'tujuan'=> 'required', //dept
+                'pengirim' => 'required',
+                'penerima' => 'required',
+                'tujuan'=> 'required',
             ]);
-        }
-         elseif ($isSertif) {
-            $baseRules =array_merge($baseRules, [
+        } elseif ($isSertif) {
+            $baseRules = array_merge($baseRules, [
                 'perihal' => 'nullable',
                 'penerima' => 'required',
-                'pengirim' => 'required',  //training
-                'tujuan'=> 'required', //diklat
+                'pengirim' => 'required',
+                'tujuan'=> 'required',
             ]);
-        }
-        else {
+        } else {
             $baseRules = array_merge($baseRules, [
                 'perihal' => 'required',
                 'tujuan' => 'required',
@@ -132,17 +130,16 @@ class SuratMasukController extends Controller
             ]);
         }
 
-        //Setiap API tambah parameter untuk validasi data yang di masukan
         $validator = Validator::make($request->all(), $baseRules);
 
         if ($validator->fails()) {
             return response()->json([
                 'error' => 'Gagal tambah surat',
                 'message' => $validator->errors()
-            ], 500);
+            ], 422);
         }
-        //
 
+        // ✅ FIX 1: Ambil data departemen dan jenis surat SEBELUM digunakan
         $departemen = \App\Models\Departement::find($request->id_departement);
         $jenisSurat = \App\Models\JenisSurat::find($request->id_jenissurat);
 
@@ -150,32 +147,48 @@ class SuratMasukController extends Controller
             return response()->json(['error' => 'Departemen atau Jenis Surat tidak ditemukan'], 404);
         }
 
+        // ✅ FIX 2: Definisikan variabel kode SEBELUM digunakan
         $kodeDept = strtoupper($departemen->kode ?? 'DEPT');
         $kodeJenis = strtoupper($jenisSurat->kode);
 
-        $tahunSurat = date('Y', strtotime($request->tanggal_surat));
-        $bulanSurat = date('m', strtotime($request->tanggal_surat));
+        // Generate Nomor Surat
+        $isBASTType = in_array($request->id_jenissurat, [10]);
 
-        $lastNumber = $this->getLastNumber($request->id_departement, $request->id_jenissurat, $tahunSurat);
-        $nextNumber = $lastNumber + 1;
-        $nomor = str_pad($nextNumber, 3, '0', STR_PAD_LEFT);
-
-        $pt = "GAM";
-
-        $bulan = [
-            1=>"I",2=>"II",3=>"III",4=>"IV",5=>"V",6=>"VI",
-            7=>"VII",8=>"VIII",9=>"IX",10=>"X",11=>"XI",12=>"XII"
-        ];
-        $bulanRomawi = $bulan[intval($bulanSurat)];
-
-        if ($request->id_jenissurat == 1) {
-            $nomorSurat = "$nomor.$kodeJenis/$pt-$kodeDept/$bulanRomawi/$tahunSurat";
-        } elseif (in_array($request->id_jenissurat, [11, 12])) {
-            $nomorSurat = "$pt-$kodeJenis/$tahunSurat/$kodeDept/$bulanRomawi/$nomor";
+        if ($isBASTType) {
+            // Untuk BAST, gunakan nomor surat manual dari input
+            if (empty($request->nomor_surat)) {
+                return response()->json([
+                    'error' => 'Nomor surat harus diisi untuk jenis BAST'
+                ], 422);
+            }
+            $nomorSurat = $request->nomor_surat;
         } else {
-            $nomorSurat = "$nomor/$pt-$kodeDept/$kodeJenis/$bulanRomawi/$tahunSurat";
+            $tahunSurat = date('Y', strtotime($request->tanggal_surat));
+            $bulanSurat = date('m', strtotime($request->tanggal_surat));
+            
+            $lastNumber = $this->getLastNumber($request->id_departement, $request->id_jenissurat, $tahunSurat);
+            $nextNumber = $lastNumber + 1;
+            $nomor = str_pad($nextNumber, 3, '0', STR_PAD_LEFT);
+
+            $pt = "GAM";
+
+            $bulan = [
+                1=>"I",2=>"II",3=>"III",4=>"IV",5=>"V",6=>"VI",
+                7=>"VII",8=>"VIII",9=>"IX",10=>"X",11=>"XI",12=>"XII"
+            ];
+            $bulanRomawi = $bulan[intval($bulanSurat)];
+
+            // ✅ FIX 3: Sekarang variabel $kodeJenis dan $kodeDept sudah ada
+            if ($request->id_jenissurat == 1) {
+                $nomorSurat = "$nomor.$kodeJenis/$pt-$kodeDept/$bulanRomawi/$tahunSurat";
+            } elseif (in_array($request->id_jenissurat, [11, 12])) {
+                $nomorSurat = "$pt-$kodeJenis/$tahunSurat/$kodeDept/$bulanRomawi/$nomor";
+            } else {
+                $nomorSurat = "$nomor/$pt-$kodeDept/$kodeJenis/$bulanRomawi/$tahunSurat";
+            }
         }
 
+        // Handle File Upload
         $fileName = null;
         if ($request->hasFile('file')) {
             $file = $request->file('file');
@@ -198,7 +211,6 @@ class SuratMasukController extends Controller
         }
 
         try {
-
             $suratData = [
                 'nomor_surat' => $nomorSurat,
                 'tanggal_surat' => $request->tanggal_surat,
@@ -209,18 +221,15 @@ class SuratMasukController extends Controller
             ];
 
             if ($isPOWO) {
-
                 $suratData['perihal'] = $request->perihal;
                 $suratData['pengirim'] = $request->pengirim;
                 $suratData['penerima'] = $request->penerima;
                 $suratData['tujuan'] = $request->tujuan;
             } elseif ($isSertif) {
-            
                 $suratData['penerima'] = $request->penerima;
                 $suratData['pengirim'] = $request->pengirim;
                 $suratData['tujuan'] = $request->tujuan;
             } else {
-
                 $suratData['perihal'] = $request->perihal;
                 $suratData['tujuan'] = $request->tujuan;
                 $suratData['pengirim'] = $request->pengirim;
@@ -228,16 +237,18 @@ class SuratMasukController extends Controller
             }
 
             $surat = SuratMasuk::create($suratData);
+            
             if($surat) {
                 return response()->json([
+                    'success' => true,
                     'message' => 'Surat berhasil ditambahkan',
                     'data' => $surat
-                ], 200);
+                ], 201);
             } else {
                 return response()->json([
+                    'success' => false,
                     'message' => 'Surat gagal ditambahkan',
-                    'data' => $surat
-                ], 200);
+                ], 500);
             }
 
         } catch (\Exception $e) {
@@ -248,7 +259,7 @@ class SuratMasukController extends Controller
             return response()->json([
                 'error' => 'Gagal menyimpan surat',
                 'message' => $e->getMessage()
-            ], 200);
+            ], 500);
         }
     }
 
@@ -257,149 +268,143 @@ class SuratMasukController extends Controller
         return SuratMasuk::with(['departement', 'jenissurat'])->findOrFail($id);
     }
 
-
     public function update(Request $request, $id)
-{
-    $surat = SuratMasuk::findOrFail($id);
-    
-    
-    \Log::info('=== UPDATE REQUEST DEBUG ===', [
-        'id' => $id,
-        'deleteFile' => $request->input('deleteFile'),
-        'hasNewFile' => $request->hasFile('file'),
-        'currentFile' => $surat->file,
-        'all_inputs' => $request->all()
-    ]);
-    
-    $baseRules = [
-        'tanggal_surat' => 'required|date',
-        'perihal' => 'required',
-        'file' => 'nullable|file|mimes:pdf,doc,docx,jpg,jpeg,png|max:10240' 
-    ];
-
-    $isPOWO = in_array($surat->id_jenissurat, [11, 12]);
-    $isSertif = in_array($surat->id_jenissurat, [9]);
-
-    if ($isPOWO) {
-        $request->validate(array_merge($baseRules, [
-            'pengirim' => 'required',  
-            'penerima' => 'required', 
-        ]));
-    } elseif ($isSertif) {
-        $request->validate(array_merge($baseRules, [
-            'pengirim' => 'required',  
-            'tujuan' => 'required',    
-            'penerima' => 'required',  
-        ]));
-    } else {
-        $request->validate(array_merge($baseRules, [
-            'tujuan' => 'required',
-            'pengirim' => 'required',
-            'penerima' => 'required',
-        ]));
-    }
-
-    $updateData = [
-        'tanggal_surat' => $request->tanggal_surat,
-        'perihal' => $request->perihal,
-        'keterangan' => $request->keterangan,
-    ];
-
-    if ($isPOWO) {
-        $updateData['pengirim'] = $request->pengirim;  
-        $updateData['penerima'] = $request->penerima;  
-        $updateData['tujuan'] = $request->tujuan ?? null;   
-    } elseif ($isSertif) {
-        $updateData['pengirim'] = $request->pengirim;  
-        $updateData['tujuan'] = $request->tujuan;     
-        $updateData['penerima'] = $request->penerima;  
-    } else {
-        $updateData['tujuan'] = $request->tujuan;
-        $updateData['pengirim'] = $request->pengirim;
-        $updateData['penerima'] = $request->penerima;
-    }
-
-    if ($request->input('deleteFile') === 'true' && !$request->hasFile('file')) {
-        \Log::info('User wants to delete file without replacement');
+    {
+        $surat = SuratMasuk::findOrFail($id);
         
-        if ($surat->file) {
-            $filePath = public_path('uploads/' . $surat->file);
-            
-            if (file_exists($filePath)) {
-                try {
-                    unlink($filePath);
-                    \Log::info('✅ File deleted successfully', ['file' => $surat->file]);
-                } catch (\Exception $e) {
-                    \Log::error('❌ Failed to delete file', ['error' => $e->getMessage()]);
-                }
-            } else {
-                \Log::warning('⚠️ File not found', ['path' => $filePath]);
-            }
-            
-            $updateData['file'] = null;
-            \Log::info('File field set to null in update data');
-        }
-    }
-    
-   
-    if ($request->hasFile('file')) {
-        \Log::info('New file upload detected');
+        \Log::info('=== UPDATE REQUEST DEBUG ===', [
+            'id' => $id,
+            'deleteFile' => $request->input('deleteFile'),
+            'hasNewFile' => $request->hasFile('file'),
+            'currentFile' => $surat->file,
+            'all_inputs' => $request->all()
+        ]);
         
-        $file = $request->file('file');
-        $uploadPath = public_path('uploads');
-        
-      
-        if (!file_exists($uploadPath)) {
-            mkdir($uploadPath, 0777, true);
+        $baseRules = [
+            'tanggal_surat' => 'required|date',
+            'perihal' => 'required',
+            'file' => 'nullable|file|mimes:pdf,doc,docx,jpg,jpeg,png|max:10240' 
+        ];
+
+        $isPOWO = in_array($surat->id_jenissurat, [11, 12]);
+        $isSertif = in_array($surat->id_jenissurat, [9]);
+
+        if ($isPOWO) {
+            $request->validate(array_merge($baseRules, [
+                'pengirim' => 'required',  
+                'penerima' => 'required', 
+            ]));
+        } elseif ($isSertif) {
+            $request->validate(array_merge($baseRules, [
+                'pengirim' => 'required',  
+                'tujuan' => 'required',    
+                'penerima' => 'required',  
+            ]));
+        } else {
+            $request->validate(array_merge($baseRules, [
+                'tujuan' => 'required',
+                'pengirim' => 'required',
+                'penerima' => 'required',
+            ]));
         }
 
-        if ($surat->file) {
-            $oldFilePath = public_path('uploads/' . $surat->file);
+        $updateData = [
+            'tanggal_surat' => $request->tanggal_surat,
+            'perihal' => $request->perihal,
+            'keterangan' => $request->keterangan,
+        ];
+
+        if ($isPOWO) {
+            $updateData['pengirim'] = $request->pengirim;  
+            $updateData['penerima'] = $request->penerima;  
+            $updateData['tujuan'] = $request->tujuan ?? null;   
+        } elseif ($isSertif) {
+            $updateData['pengirim'] = $request->pengirim;  
+            $updateData['tujuan'] = $request->tujuan;     
+            $updateData['penerima'] = $request->penerima;  
+        } else {
+            $updateData['tujuan'] = $request->tujuan;
+            $updateData['pengirim'] = $request->pengirim;
+            $updateData['penerima'] = $request->penerima;
+        }
+
+        if ($request->input('deleteFile') === 'true' && !$request->hasFile('file')) {
+            \Log::info('User wants to delete file without replacement');
             
-            if (file_exists($oldFilePath)) {
-                try {
-                    unlink($oldFilePath);
-                    \Log::info('✅ Old file deleted before new upload', ['file' => $surat->file]);
-                } catch (\Exception $e) {
-                    \Log::warning('⚠️ Failed to delete old file', ['error' => $e->getMessage()]);
+            if ($surat->file) {
+                $filePath = public_path('uploads/' . $surat->file);
+                
+                if (file_exists($filePath)) {
+                    try {
+                        unlink($filePath);
+                        \Log::info('✅ File deleted successfully', ['file' => $surat->file]);
+                    } catch (\Exception $e) {
+                        \Log::error('❌ Failed to delete file', ['error' => $e->getMessage()]);
+                    }
+                } else {
+                    \Log::warning('⚠️ File not found', ['path' => $filePath]);
                 }
+                
+                $updateData['file'] = null;
+                \Log::info('File field set to null in update data');
             }
         }
-
-        $fileName = time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
         
-        try {
-            $file->move($uploadPath, $fileName);
-            $updateData['file'] = $fileName;
-            \Log::info('✅ New file uploaded successfully', ['file' => $fileName]);
-        } catch (\Exception $e) {
-            \Log::error('❌ Failed to upload new file', ['error' => $e->getMessage()]);
+        if ($request->hasFile('file')) {
+            \Log::info('New file upload detected');
             
-            return response()->json([
-                'error' => 'Gagal upload file',
-                'message' => $e->getMessage()
-            ], 500);
+            $file = $request->file('file');
+            $uploadPath = public_path('uploads');
+            
+            if (!file_exists($uploadPath)) {
+                mkdir($uploadPath, 0777, true);
+            }
+
+            if ($surat->file) {
+                $oldFilePath = public_path('uploads/' . $surat->file);
+                
+                if (file_exists($oldFilePath)) {
+                    try {
+                        unlink($oldFilePath);
+                        \Log::info('✅ Old file deleted before new upload', ['file' => $surat->file]);
+                    } catch (\Exception $e) {
+                        \Log::warning('⚠️ Failed to delete old file', ['error' => $e->getMessage()]);
+                    }
+                }
+            }
+
+            $fileName = time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
+            
+            try {
+                $file->move($uploadPath, $fileName);
+                $updateData['file'] = $fileName;
+                \Log::info('✅ New file uploaded successfully', ['file' => $fileName]);
+            } catch (\Exception $e) {
+                \Log::error('❌ Failed to upload new file', ['error' => $e->getMessage()]);
+                
+                return response()->json([
+                    'error' => 'Gagal upload file',
+                    'message' => $e->getMessage()
+                ], 500);
+            }
         }
+        
+        \Log::info('Updating surat with data', ['updateData' => $updateData]);
+        $surat->update($updateData);
+        
+        $surat = $surat->fresh();
+        
+        \Log::info('✅ Surat updated successfully', [
+            'id' => $surat->id,
+            'file' => $surat->file
+        ]);
+        
+        return response()->json([
+            'success' => true,
+            'message' => 'Surat berhasil diupdate',
+            'data' => $surat
+        ]);
     }
-    
-    
-    \Log::info('Updating surat with data', ['updateData' => $updateData]);
-    $surat->update($updateData);
-    
-   
-    $surat = $surat->fresh();
-    
-    \Log::info('✅ Surat updated successfully', [
-        'id' => $surat->id,
-        'file' => $surat->file
-    ]);
-    
-    return response()->json([
-        'success' => true,
-        'message' => 'Surat berhasil diupdate',
-        'data' => $surat
-    ]);
-}
 
     public function destroy($id)
     {
@@ -425,7 +430,18 @@ class SuratMasukController extends Controller
         $idDept = $request->id_departement;
         $idJenis = $request->id_jenissurat;
         $tanggalSurat = $request->tanggal_surat;
+        
+        $isBASTType = in_array($idJenis, [10]);
 
+        if ($isBASTType) {
+            return response()->json([
+                'nomor_surat' => 'MANUAL_INPUT',
+                'is_manual' => true,
+                'message' => 'Nomor surat BAST diisi manual'
+            ]);
+        }
+
+        // ✅ FIX 4: Ambil data departemen dan jenis surat di fungsi nomorTerbaru juga
         $departemen = \App\Models\Departement::find($idDept);
         $jenisSurat = \App\Models\JenisSurat::find($idJenis);
 
@@ -462,7 +478,8 @@ class SuratMasukController extends Controller
         return response()->json([
             'nomor_surat' => $nomorSurat,
             'nomor_urut' => $nextNumber,
-            'tahun' => $tahunSurat
+            'tahun' => $tahunSurat,
+            'is_manual' => false
         ]);
     }
 }

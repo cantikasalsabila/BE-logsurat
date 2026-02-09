@@ -105,7 +105,7 @@ class SuratMasukController extends Controller
 
         $isPOWO = in_array($request->id_jenissurat, [11, 12]);
         $isSertif = in_array($request->id_jenissurat, [9]);
-        $isBAST = in_array($request->id_jenissurat, [10]);
+        $isBAST = in_array($request->id_jenissurat, [8]);
 
         if ($isPOWO) {
             $baseRules = array_merge($baseRules, [
@@ -150,7 +150,7 @@ class SuratMasukController extends Controller
         $kodeJenis = strtoupper($jenisSurat->kode);
 
 
-        $isBASTType = in_array($request->id_jenissurat, [10]);
+        $isBASTType = in_array($request->id_jenissurat, [8]);
 
         if ($isBASTType) {
     
@@ -427,7 +427,7 @@ class SuratMasukController extends Controller
         $idJenis = $request->id_jenissurat;
         $tanggalSurat = $request->tanggal_surat;
         
-        $isBASTType = in_array($idJenis, [10]);
+            $isBASTType = in_array($idJenis, [8]);
 
         if ($isBASTType) {
             return response()->json([
@@ -436,6 +436,7 @@ class SuratMasukController extends Controller
                 'message' => 'Nomor surat BAST diisi manual'
             ]);
         }
+
 
         $departemen = \App\Models\Departement::find($idDept);
         $jenisSurat = \App\Models\JenisSurat::find($idJenis);

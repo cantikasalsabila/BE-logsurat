@@ -139,7 +139,6 @@ class SuratMasukController extends Controller
             ], 422);
         }
 
-        // ✅ FIX 1: Ambil data departemen dan jenis surat SEBELUM digunakan
         $departemen = \App\Models\Departement::find($request->id_departement);
         $jenisSurat = \App\Models\JenisSurat::find($request->id_jenissurat);
 
@@ -147,15 +146,14 @@ class SuratMasukController extends Controller
             return response()->json(['error' => 'Departemen atau Jenis Surat tidak ditemukan'], 404);
         }
 
-        // ✅ FIX 2: Definisikan variabel kode SEBELUM digunakan
         $kodeDept = strtoupper($departemen->kode ?? 'DEPT');
         $kodeJenis = strtoupper($jenisSurat->kode);
 
-        // Generate Nomor Surat
+
         $isBASTType = in_array($request->id_jenissurat, [10]);
 
         if ($isBASTType) {
-            // Untuk BAST, gunakan nomor surat manual dari input
+    
             if (empty($request->nomor_surat)) {
                 return response()->json([
                     'error' => 'Nomor surat harus diisi untuk jenis BAST'
@@ -178,7 +176,6 @@ class SuratMasukController extends Controller
             ];
             $bulanRomawi = $bulan[intval($bulanSurat)];
 
-            // ✅ FIX 3: Sekarang variabel $kodeJenis dan $kodeDept sudah ada
             if ($request->id_jenissurat == 1) {
                 $nomorSurat = "$nomor.$kodeJenis/$pt-$kodeDept/$bulanRomawi/$tahunSurat";
             } elseif (in_array($request->id_jenissurat, [11, 12])) {
@@ -188,7 +185,6 @@ class SuratMasukController extends Controller
             }
         }
 
-        // Handle File Upload
         $fileName = null;
         if ($request->hasFile('file')) {
             $file = $request->file('file');
@@ -441,7 +437,6 @@ class SuratMasukController extends Controller
             ]);
         }
 
-        // ✅ FIX 4: Ambil data departemen dan jenis surat di fungsi nomorTerbaru juga
         $departemen = \App\Models\Departement::find($idDept);
         $jenisSurat = \App\Models\JenisSurat::find($idJenis);
 

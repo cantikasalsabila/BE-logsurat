@@ -105,7 +105,7 @@ class SuratMasukController extends Controller
 
         $isPOWO = in_array($request->id_jenissurat, [11, 12]);
         $isSertif = in_array($request->id_jenissurat, [9]);
-        $isBAST = in_array($request->id_jenissurat, [8]);
+        $isLetterIn = in_array($request->id_jenissurat, [4]);
 
         if ($isPOWO) {
             $baseRules = array_merge($baseRules, [
@@ -149,14 +149,12 @@ class SuratMasukController extends Controller
         $kodeDept = strtoupper($departemen->kode ?? 'DEPT');
         $kodeJenis = strtoupper($jenisSurat->kode);
 
+        $isLetterInType = in_array($request->id_jenissurat, [4]);
 
-        $isBASTType = in_array($request->id_jenissurat, [8]);
-
-        if ($isBASTType) {
-    
+        if ($isLetterInType) {
             if (empty($request->nomor_surat)) {
                 return response()->json([
-                    'error' => 'Nomor surat harus diisi untuk jenis BAST'
+                    'error' => 'Nomor surat harus diisi untuk Letter In'
                 ], 422);
             }
             $nomorSurat = $request->nomor_surat;
@@ -427,13 +425,13 @@ class SuratMasukController extends Controller
         $idJenis = $request->id_jenissurat;
         $tanggalSurat = $request->tanggal_surat;
         
-            $isBASTType = in_array($idJenis, [8]);
+        $isLetterInType = in_array($request->id_jenissurat, [4]);
 
-        if ($isBASTType) {
+       if ($isLetterInType) {
             return response()->json([
                 'nomor_surat' => 'MANUAL_INPUT',
                 'is_manual' => true,
-                'message' => 'Nomor surat BAST diisi manual'
+                'message' => 'Nomor surat Letter In diisi manual'
             ]);
         }
 

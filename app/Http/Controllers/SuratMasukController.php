@@ -106,6 +106,7 @@ class SuratMasukController extends Controller
         $isPOWO = in_array($request->id_jenissurat, [11, 12]);
         $isSertif = in_array($request->id_jenissurat, [9]);
         $isLetterIn = in_array($request->id_jenissurat, [4]);
+        $isSuratKuasa= in_array ($request->id_jenissurat, [1]);
 
         if ($isPOWO) {
             $baseRules = array_merge($baseRules, [
@@ -121,7 +122,15 @@ class SuratMasukController extends Controller
                 'pengirim' => 'required',
                 'tujuan'=> 'required',
             ]);
-        } else {
+        } elseif ($isSuratKuasa){
+            $baseRules = array_merge($baseRules, [
+                'perihal' => 'required',
+                'pengirim' => 'required',
+                'penerima' => 'required',
+                'tujuan' => 'nullable',
+            ]);
+
+        }else {
             $baseRules = array_merge($baseRules, [
                 'perihal' => 'required',
                 'tujuan' => 'required',
@@ -223,6 +232,10 @@ class SuratMasukController extends Controller
                 $suratData['penerima'] = $request->penerima;
                 $suratData['pengirim'] = $request->pengirim;
                 $suratData['tujuan'] = $request->tujuan;
+            } elseif ($isSuratKuasa){
+                $suratData ['perihal'] = $request->perihal;
+                $suratData ['pengirim'] = $request->pengirim;
+                $suratData ['penerima'] = $request->penerima; 
             } else {
                 $suratData['perihal'] = $request->perihal;
                 $suratData['tujuan'] = $request->tujuan;
@@ -282,6 +295,7 @@ class SuratMasukController extends Controller
 
         $isPOWO = in_array($surat->id_jenissurat, [11, 12]);
         $isSertif = in_array($surat->id_jenissurat, [9]);
+        $isSuratKuasa = in_array($surat->id_jenissurat, [1]);
 
         if ($isPOWO) {
             $request->validate(array_merge($baseRules, [
@@ -293,6 +307,13 @@ class SuratMasukController extends Controller
                 'pengirim' => 'required',  
                 'tujuan' => 'required',    
                 'penerima' => 'required',  
+            ]));
+        } elseif ($isSuratKuasa) {
+            $request->validate(array_merge($baseRules, [
+                'perihal' => 'required',
+                'pengirim' => 'required',
+                'penerima' => 'required',
+                
             ]));
         } else {
             $request->validate(array_merge($baseRules, [
@@ -316,7 +337,12 @@ class SuratMasukController extends Controller
             $updateData['pengirim'] = $request->pengirim;  
             $updateData['tujuan'] = $request->tujuan;     
             $updateData['penerima'] = $request->penerima;  
-        } else {
+        } elseif ($isSuratKuasa) {
+             $updateData['perihal'] = $request->perihal;
+            $updateData['pengirim'] = $request->pengirim;
+            $updateData['penerima'] = $request->penerima;
+           
+        }else {
             $updateData['tujuan'] = $request->tujuan;
             $updateData['pengirim'] = $request->pengirim;
             $updateData['penerima'] = $request->penerima;

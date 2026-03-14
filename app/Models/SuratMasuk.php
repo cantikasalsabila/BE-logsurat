@@ -10,12 +10,13 @@ class SuratMasuk extends Model
     use HasFactory;
 
     protected $fillable = [
-        'nomor_surat',
-        'tanggal_surat',
+        'nomor',
+         'nomor_surat',
+         'tanggal_surat',
         'tujuan',
         'pengirim',
-        'penerima',
-        'perihal',
+        'penerima', 
+        'perihal',     
         'id_departement',
         'id_jenissurat',
         'keterangan',

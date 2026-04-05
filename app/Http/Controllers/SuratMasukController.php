@@ -16,6 +16,17 @@ class SuratMasukController extends Controller
         return [$id_jenissurat];
     }
 
+    // private function getNextNomorUrut ($id_departement, $id_jenissurat, $tahun){
+    //     $jenisIds = $this->normalizeJenisSurat($id_jenissurat);
+    //     $surat = SuratMasuk::where('id_departement', $id_departement)
+    //                             ->wehreIn ('id_jenissurat',$jenisIds)
+    //                                 ->whereYear('tanggal_surat', $tahun)
+    //                                 ->max('nomor');
+
+    //         return $maxNumber ? $maxNumber + 1 : 1;
+                
+    // }
+
     private function getLastNumber($id_departement, $id_jenissurat, $tahun)
     {
         $jenisIds = $this->normalizeJenisSurat($id_jenissurat);
@@ -169,6 +180,7 @@ class SuratMasukController extends Controller
             $nomorSurat = $request->nomor_surat;
         } else {
             $tahunSurat = date('Y', strtotime($request->tanggal_surat));
+            // $nomorUrut = $this->getNextNomorUrut($request->id_departement, $request->id_jenissurat, $tahunSurat);
             $bulanSurat = date('m', strtotime($request->tanggal_surat));
             
             $lastNumber = $this->getLastNumber($request->id_departement, $request->id_jenissurat, $tahunSurat);
@@ -215,6 +227,7 @@ class SuratMasukController extends Controller
 
         try {
             $suratData = [
+                // 'nomor'=> $nomorUrut,
                 'nomor_surat' => $nomorSurat,
                 'tanggal_surat' => $request->tanggal_surat,
                 'id_departement' => $request->id_departement,
@@ -473,6 +486,7 @@ class SuratMasukController extends Controller
         $kodeJenis = strtoupper($jenisSurat->kode);
 
         $tahunSurat = date('Y', strtotime($tanggalSurat));
+        // $nomorUrut = $this->getNextNomorUrut($request->id_departement, $request->id_jenissurat, $tahunSurat);
         $bulanSurat = date('m', strtotime($tanggalSurat));
 
         $lastNumber = $this->getLastNumber($idDept, $idJenis, $tahunSurat);
@@ -497,6 +511,8 @@ class SuratMasukController extends Controller
 
         return response()->json([
             'nomor_surat' => $nomorSurat,
+            // 'nomor'=> $nomorUrut,
+            
             'nomor_urut' => $nextNumber,
             'tahun' => $tahunSurat,
             'is_manual' => false
